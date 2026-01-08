@@ -1,66 +1,80 @@
 import { defineStore } from "pinia";
+import { ref, computed } from "vue";
 import productsData from "../assets/products.json";
 
-export const useProductStore = defineStore("productStore", {
-  state: () => ({
-    products: productsData,
-    cart: [],
-  }),
+export const useProductStore = defineStore("productStore", () => {
+  const products = ref(productsData);
+  const cart = ref([]);
 
-  getters: {
-    cartCount: (state) =>
-      state.cart.reduce((sum, item) => sum + item.quantity, 0),
+  const cartCount = computed(() =>
+    cart.value.reduce((sum, item) => sum + item.quantity, 0)
+  );
 
-    cartTotal: (state) =>
-      state.cart.reduce((sum, item) => {
-        const product = state.products.find((p) => p.id === item.productId);
-        return sum + (product?.price ?? 0) * item.quantity;
-      }, 0),
-  },
+  const cartTotal = computed(() =>
+    cart.value.reduce((sum, item) => {
+      const product = products.value.find((p) => p.id === item.productId);
+      return sum + (product?.price ?? 0) * item.quantity;
+    }, 0)
+  );
 
-  actions: {
-    addToCart(productId) {
-      const product = this.products.find((p) => p.id === productId);
-      if (!product || product.stock <= 0) return;
+  function addToCart(productId) {
+    const product = products.value.find((p) => p.id === productId);
+    if (!product || product.stock <= 0) return false;
 
-      const cartItem = this.cart.find((i) => i.productId === productId);
-      if (cartItem) cartItem.quantity++;
-      else this.cart.push({ productId, quantity: 1 });
+    const cartItem = cart.value.find((i) => i.productId === productId);
+    if (cartItem) cartItem.quantity++;
+    else cart.value.push({ productId, quantity: 1 });
 
-      product.stock--;
-    },
+    product.stock--;
+    return true;
+  }
 
-    increaseQuantity(productId) {
-      const product = this.products.find((p) => p.id === productId);
-      if (!product || product.stock <= 0) return;
+  function increaseQuantity(productId) {
+    const product = products.value.find((p) => p.id === productId);
+    if (!product || product.stock <= 0) return false;
 
-      const cartItem = this.cart.find((i) => i.productId === productId);
-      if (!cartItem) return;
+    const cartItem = cart.value.find((i) => i.productId === productId);
+    if (!cartItem) return false;
 
-      cartItem.quantity++;
-      product.stock--;
-    },
+    cartItem.quantity++;
+    product.stock--;
+    return true;
+  }
 
-    decreaseQuantity(productId) {
-      const cartItem = this.cart.find((i) => i.productId === productId);
-      const product = this.products.find((p) => p.id === productId);
-      if (!cartItem || !product) return;
+  function decreaseQuantity(productId) {
+    const cartItem = cart.value.find((i) => i.productId === productId);
+    const product = products.value.find((p) => p.id === productId);
+    if (!cartItem || !product) return false;
 
-      cartItem.quantity--;
-      product.stock++;
+    cartItem.quantity--;
+    product.stock++;
 
-      if (cartItem.quantity === 0) {
-        this.cart = this.cart.filter((i) => i.productId !== productId);
-      }
-    },
+    if (cartItem.quantity === 0) {
+      cart.value = cart.value.filter((i) => i.productId !== productId);
+    }
 
-    removeFromCart(productId) {
-      const cartItem = this.cart.find((i) => i.productId === productId);
-      const product = this.products.find((p) => p.id === productId);
-      if (!cartItem || !product) return;
+    return true;
+  }
 
-      product.stock += cartItem.quantity;
-      this.cart = this.cart.filter((i) => i.productId !== productId);
-    },
-  },
+  function removeFromCart(productId) {
+    const cartItem = cart.value.find((i) => i.productId === productId);
+    const product = products.value.find((p) => p.id === productId);
+    if (!cartItem || !product) return false;
+
+    product.stock += cartItem.quantity;
+    cart.value = cart.value.filter((i) => i.productId !== productId);
+
+    return true;
+  }
+
+  return {
+    products,
+    cart,
+    cartCount,
+    cartTotal,
+    addToCart,
+    increaseQuantity,
+    decreaseQuantity,
+    removeFromCart,
+  };
 });

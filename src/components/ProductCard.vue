@@ -1,28 +1,34 @@
 <template>
-  <div class="card h-100">
-    <img :src="product.image" class="card-img-top" alt="Termék képe" />
+  <div class="card">
+    <h3>{{ product.name }}</h3>
+    <p>{{ product.price }} Ft</p>
+    <p>Készlet: {{ product.stock }}</p>
 
-    <div class="card-body d-flex flex-column">
-      <h5 class="card-title">{{ product.name }}</h5>
-      <p class="card-text">{{ product.price }} Ft</p>
-
-      <p v-if="product.stock > 0">Raktáron: {{ product.stock }} db</p>
-      <p v-else class="text-danger">Nincs készleten</p>
-
-      <button
-        class="btn btn-primary mt-auto"
-        :disabled="product.stock === 0"
-        @click="store.addToCart(product.id)"
-      >
-        Kosárba
-      </button>
-    </div>
+    <button @click="onAddToCart" :disabled="product.stock <= 0">Kosárba</button>
   </div>
 </template>
 
 <script setup>
-import { useProductStore } from "../stores/productstore";
-defineProps({ product: Object });
+import { useToast } from "vue-toastification";
+import { useProductStore } from "../stores/productStore";
 
+const props = defineProps({
+  product: { type: Object, required: true },
+});
+
+const toast = useToast();
 const store = useProductStore();
+function onAddToCart() {
+  const ok = store.addToCart(props.product.id);
+  if (ok) toast.success("Sikeresen hozzáadva a kosárhoz!");
+  else toast.error("Nincs készleten!");
+}
 </script>
+
+<style scoped>
+.card {
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+</style>
